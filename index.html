@@ -19,6 +19,7 @@ header p{margin:0;font-weight:600;font-size:15px}
 .lang button.on{background:var(--grn);color:#fff}
 main{max-width:560px;margin:0 auto;padding:16px}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+#arrivo{width:100%;font:16px Lato,system-ui,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fffdf8;color:var(--ink);min-height:44px}
 .card h2{font:700 18px/1.2 Lato,system-ui,sans-serif;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
 select{width:100%;font:16px Lato;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fffdf8;min-height:44px}
 .ph{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -50,6 +51,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
   <p data-t="sub">Carica le foto dei documenti di tutti gli ospiti per completare la procedura di check-in</p>
 </header>
 <main>
+  <section class="card"><h2 data-t="arr">Data di arrivo</h2><input type="date" id="arrivo" required></section>
   <div id="guests"></div>
   <button class="btn sec" id="add" data-t="add">+ Aggiungi ospite</button>
   <section class="card legal">
@@ -87,9 +89,9 @@ const TOKEN = 'vvd-checkin-2026';       // deve essere uguale a TOKEN nello scri
 const MAX_PX = 1600, JPG_Q = 0.8;
 /* ================== */
 
-const T={it:{front:'Clicca per fotografare fronte documento o prima pagina passaporto',back:'Clicca per fotografare retro documento o seconda pagina passaporto',rm:'Rimuovi',g:'Ospite',e:'Fotografa almeno il fronte di un documento.',fb:'Il browser non permette di condividere le foto: sono state scaricate, inviale a mano su WhatsApp.',ok:'Grazie! A presto.',busy:'Invio in corso…',done:'✅ Documenti ricevuti, grazie! A presto.',fail:'Invio non riuscito: premi "Invia su WhatsApp" per mandarci le foto.',ep:'Conferma di aver letto l\'informativa.'},
+const T={it:{ea:'Inserisci la data di arrivo.',front:'Clicca per fotografare fronte documento o prima pagina passaporto',back:'Clicca per fotografare retro documento o seconda pagina passaporto',rm:'Rimuovi',g:'Ospite',e:'Fotografa almeno il fronte di un documento.',fb:'Il browser non permette di condividere le foto: sono state scaricate, inviale a mano su WhatsApp.',ok:'Grazie! A presto.',busy:'Invio in corso…',done:'✅ Documenti ricevuti, grazie! A presto.',fail:'Invio non riuscito: premi "Invia su WhatsApp" per mandarci le foto.',ep:'Conferma di aver letto l\'informativa.'},
  en:{to:'Send the photos to',chat:'Open WhatsApp chat',sub:'Upload photos of all guests\' ID documents to complete your check-in',prop:'Property',add:'+ Add guest',up:'Send documents',send:'Send via WhatsApp',hint:'Photos are sent securely and directly to your host.',busy:'Sending…',done:'✅ Documents received, thank you! See you soon.',fail:'Upload failed: tap "Send via WhatsApp" to send us the photos.',
-  rm:'Remove',front:'Tap to photograph ID front or passport first page',back:'Tap to photograph ID back or passport second page',g:'Guest',e:'Take at least the front of one ID.',fb:'Your browser cannot share photos: they were downloaded, send them manually in WhatsApp.',ok:'Thank you! See you soon.',ep:'Please confirm you have read the privacy notice.',
+  arr:'Arrival date',ea:'Please enter your arrival date.',rm:'Remove',front:'Tap to photograph ID front or passport first page',back:'Tap to photograph ID back or passport second page',g:'Guest',e:'Take at least the front of one ID.',fb:'Your browser cannot share photos: they were downloaded, send them manually in WhatsApp.',ok:'Thank you! See you soon.',ep:'Please confirm you have read the privacy notice.',
   lt:'Privacy notice',
   l1:'Under art. 109 of the Italian Public Security Act (TULPS, R.D. 773/1931) the host must report guest identities to the Police via the Alloggiati Web portal within 24 hours of arrival; data is also used for ISTAT statistics and tourist tax, where applicable.',
   l2:'Data controller: SAMA SRLS. Legal basis: legal obligation (art. 6.1.c GDPR). Providing an ID is mandatory: accommodation cannot be granted without it.',
@@ -150,12 +152,14 @@ const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.re
 $('#up').onclick=async()=>{
   const m=$('#msg'), up=$('#up'); m.style.color='';
   const {guests}=collect();
+  const arr=$('#arrivo').value;
+  if(!arr){m.textContent=t('ea');$('#arrivo').focus();return}
   if(!guests.length){m.textContent=t('e');return}
   const step2=(ok)=>{m.style.color=ok?'var(--grn)':'';m.textContent=t(ok?'done':'fail');up.classList.add('hide');if(!ok){$('#send').classList.remove('hide');$('#wacard').classList.remove('hide')}else{$('#add').classList.add('hide')}};
   if(!SCRIPT_URL){step2(false);return}
   up.disabled=true;m.style.color='var(--mut)';m.textContent=t('busy');
   try{
-    const payload={token:TOKEN,lang,guests:await Promise.all(guests.map(async g=>({n:g.n,fronte:g.fronte?await b64(g.fronte):null,retro:g.retro?await b64(g.retro):null})))};
+    const payload={token:TOKEN,lang,arrivo:arr,guests:await Promise.all(guests.map(async g=>({n:g.n,fronte:g.fronte?await b64(g.fronte):null,retro:g.retro?await b64(g.retro):null})))};
     const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
     const j=await r.json();
     step2(!!j.ok);
