@@ -29,6 +29,8 @@ select{width:100%;font:16px Lato;padding:11px 12px;border:1px solid var(--line);
 .shot svg{width:32px;height:32px;margin-bottom:4px}
 .btn{display:block;width:100%;min-height:52px;border:0;border-radius:12px;font:700 17px Lato;cursor:pointer;margin-top:10px}
 .pri{background:#25d366;color:#fff}
+#up{background:var(--grn)}
+.btn:disabled{opacity:.6}
 .sec{background:transparent;border:2px solid var(--grn);color:var(--grn)}
 .del{background:none;border:0;color:var(--err);font:700 13px Lato;cursor:pointer}
 .note{font-size:13px;color:var(--mut)}
@@ -54,15 +56,16 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
     <h2 data-t="lt">Informativa privacy</h2>
     <p data-t="l1">Ai sensi dell'art. 109 del TULPS (R.D. 773/1931) il gestore deve comunicare le generalità degli ospiti alla Questura tramite il portale Alloggiati Web entro 24 ore dall'arrivo; i dati sono usati anche per le statistiche ISTAT e per l'imposta di soggiorno, se prevista.</p>
     <p data-t="l2">Titolare del trattamento: SAMA SRLS. Base giuridica: obbligo di legge (art. 6.1.c GDPR). Il conferimento è obbligatorio: senza documento non è possibile l'alloggio.</p>
-    <p data-t="l3">Le immagini dei documenti NON vengono archiviate: sono cancellate appena il sistema Alloggiati Web rilascia la ricevuta. La ricevuta è conservata per 5 anni.</p>
+    <p data-t="l3">Le immagini sono usate solo per la registrazione e NON vengono archiviate: sono cancellate appena il sistema Alloggiati Web rilascia la ricevuta. La ricevuta è conservata per 5 anni.</p>
   </section>
-  <section class="card wa">
+  <section class="card wa hide" id="wacard">
     <p><span data-t="to">Invia le foto al numero</span> <b id="num"></b></p>
     <a class="btn sec" id="chat" target="_blank" rel="noopener" data-t="chat">Apri chat WhatsApp</a>
   </section>
-  <button class="btn pri" id="send" data-t="send">Invia su WhatsApp</button>
+  <button class="btn pri" id="up" data-t="up">Invia documenti</button>
+  <button class="btn pri hide" id="send" data-t="send">Invia su WhatsApp</button>
   <div class="msg" id="msg"></div>
-  <p class="note" data-t="hint">Si aprirà WhatsApp: scegli la chat con questo numero e premi invia.</p>
+  <p class="note" data-t="hint">Le foto vengono inviate in modo sicuro direttamente all'host.</p>
 </main>
 
 <template id="gt">
@@ -79,16 +82,18 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 {
 /* ===== CONFIG ===== */
 const WA_NUMBER = '+39 348 3620431';   // <-- IL TUO NUMERO WHATSAPP
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbysTIT4Klj7EmMWwx-nrFCRdFf6PRIhS_Sp3agrVxNtRyYVsxLqx6SJ5ALHVfuTpfrW/exec';                  // <-- URL della Web App di Google Apps Script (finisce con /exec)
+const TOKEN = 'vvd-checkin-2026';       // deve essere uguale a TOKEN nello script Google
 const MAX_PX = 1600, JPG_Q = 0.8;
 /* ================== */
 
-const T={it:{front:'Clicca per fotografare fronte documento o prima pagina passaporto',back:'Clicca per fotografare retro documento o seconda pagina passaporto',rm:'Rimuovi',g:'Ospite',e:'Fotografa almeno il fronte di un documento.',fb:'Il browser non permette di condividere le foto: sono state scaricate, inviale a mano su WhatsApp.',ok:'Grazie! A presto.',ep:'Conferma di aver letto l\'informativa.'},
- en:{to:'Send the photos to',chat:'Open WhatsApp chat',sub:'Upload photos of all guests\' ID documents to complete your check-in',prop:'Property',add:'+ Add guest',send:'Send via WhatsApp',hint:'WhatsApp will open: choose the chat with this number and tap send.',
+const T={it:{front:'Clicca per fotografare fronte documento o prima pagina passaporto',back:'Clicca per fotografare retro documento o seconda pagina passaporto',rm:'Rimuovi',g:'Ospite',e:'Fotografa almeno il fronte di un documento.',fb:'Il browser non permette di condividere le foto: sono state scaricate, inviale a mano su WhatsApp.',ok:'Grazie! A presto.',busy:'Invio in corso…',done:'✅ Documenti ricevuti, grazie! A presto.',fail:'Invio non riuscito: premi "Invia su WhatsApp" per mandarci le foto.',ep:'Conferma di aver letto l\'informativa.'},
+ en:{to:'Send the photos to',chat:'Open WhatsApp chat',sub:'Upload photos of all guests\' ID documents to complete your check-in',prop:'Property',add:'+ Add guest',up:'Send documents',send:'Send via WhatsApp',hint:'Photos are sent securely and directly to your host.',busy:'Sending…',done:'✅ Documents received, thank you! See you soon.',fail:'Upload failed: tap "Send via WhatsApp" to send us the photos.',
   rm:'Remove',front:'Tap to photograph ID front or passport first page',back:'Tap to photograph ID back or passport second page',g:'Guest',e:'Take at least the front of one ID.',fb:'Your browser cannot share photos: they were downloaded, send them manually in WhatsApp.',ok:'Thank you! See you soon.',ep:'Please confirm you have read the privacy notice.',
   lt:'Privacy notice',
   l1:'Under art. 109 of the Italian Public Security Act (TULPS, R.D. 773/1931) the host must report guest identities to the Police via the Alloggiati Web portal within 24 hours of arrival; data is also used for ISTAT statistics and tourist tax, where applicable.',
   l2:'Data controller: SAMA SRLS. Legal basis: legal obligation (art. 6.1.c GDPR). Providing an ID is mandatory: accommodation cannot be granted without it.',
-  l3:'ID images are NOT stored: they are deleted as soon as Alloggiati Web issues its receipt. The receipt is kept for 5 years.',}};
+  l3:'Images are used only for the registration and are NOT stored: they are deleted as soon as Alloggiati Web issues its receipt. The receipt is kept for 5 years.',}};
 document.querySelectorAll('[data-t]').forEach(e=>T.it[e.dataset.t]=e.textContent);
 let lang=navigator.language.startsWith('it')?'it':'en';
 const WA=WA_NUMBER.replace(/\D/g,'');
@@ -127,12 +132,40 @@ function addGuest(){
 $('#add').onclick=addGuest;
 addGuest();
 
+function collect(){
+  const files=[], guests=[];
+  [...G.children].forEach((g,i)=>{
+    const o={n:i+1};
+    g.querySelectorAll('.shot input').forEach(inp=>{
+      if(!inp._blob) return;
+      files.push(new File([inp._blob],`ospite${i+1}_${inp.dataset.side}.jpg`,{type:'image/jpeg'}));
+      o[inp.dataset.side]=inp._blob;
+    });
+    if(o.fronte||o.retro) guests.push(o);
+  });
+  return {files,guests};
+}
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(b)});
+
+$('#up').onclick=async()=>{
+  const m=$('#msg'), up=$('#up'); m.style.color='';
+  const {guests}=collect();
+  if(!guests.length){m.textContent=t('e');return}
+  const step2=(ok)=>{m.style.color=ok?'var(--grn)':'';m.textContent=t(ok?'done':'fail');up.classList.add('hide');if(!ok){$('#send').classList.remove('hide');$('#wacard').classList.remove('hide')}else{$('#add').classList.add('hide')}};
+  if(!SCRIPT_URL){step2(false);return}
+  up.disabled=true;m.style.color='var(--mut)';m.textContent=t('busy');
+  try{
+    const payload={token:TOKEN,lang,guests:await Promise.all(guests.map(async g=>({n:g.n,fronte:g.fronte?await b64(g.fronte):null,retro:g.retro?await b64(g.retro):null})))};
+    const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+    const j=await r.json();
+    step2(!!j.ok);
+  }catch(x){step2(false)}
+  up.disabled=false;
+};
+
 $('#send').onclick=async()=>{
-  const m=$('#msg'); m.textContent=''; m.style.color='';
-  const files=[];
-  [...G.children].forEach((g,i)=>g.querySelectorAll('.shot input').forEach(inp=>{
-    if(inp._blob) files.push(new File([inp._blob],`ospite${i+1}_${inp.dataset.side}.jpg`,{type:'image/jpeg'}));
-  }));
+  const m=$('#msg'); m.style.color='';
+  const {files}=collect();
   if(!files.length){m.textContent=t('e');return}
   const txt=`Check-in – ${G.children.length} ospiti`;
   if(navigator.canShare&&navigator.canShare({files})){
